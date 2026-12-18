@@ -1,0 +1,4 @@
+wix/AppFiles.wxs
+wix/*.wixobj
+*.msi
+source/

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  WiX v3 source for the OGBS Windows installer. AppFiles.wxs (the file list)
+  is generated at build time by `heat.exe` harvesting flutter build's output
+  directory — do not hand-maintain a file list here.
+
+  UpgradeCode is FIXED FOREVER — changing it breaks upgrade detection for
+  everyone who already installed a previous MSI. ProductId is "*" (auto-
+  generated per build) which is the standard WiX pattern paired with
+  MajorUpgrade: each build gets a new ProductCode, but the same UpgradeCode
+  lets Windows Installer recognize it as an upgrade of the previous install
+  and remove it automatically.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="OGBS"
+           Language="1033"
+           Version="$(var.ProductVersion)"
+           Manufacturer="OBPL Tech"
+           UpgradeCode="0DC2917B-16F1-40E0-9E7F-6C1B1CAF4248">
+
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of OGBS is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Feature Id="MainFeature" Title="OGBS" Level="1">
+      <ComponentGroupRef Id="AppFilesGroup" />
+      <ComponentRef Id="ApplicationShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="OGBS" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationProgramsFolder" Name="OGBS" />
+      </Directory>
+      <Directory Id="DesktopFolder" Name="Desktop" />
+    </Directory>
+
+    <DirectoryRef Id="ApplicationProgramsFolder">
+      <Component Id="ApplicationShortcut" Guid="4C1A2E3B-7D4F-4A8E-9B3C-1F2D3E4A5B6C">
+        <Shortcut Id="StartMenuShortcut"
+                  Name="OGBS"
+                  Target="[INSTALLFOLDER]ogbs_app.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="CleanUpStartMenuFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\OBPLTech\OGBS" Name="StartMenuShortcutInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="8F3B6C1D-2A4E-4F7B-9C8D-3E5A6B7C8D9E">
+        <Shortcut Id="DesktopShortcutIcon"
+                  Name="OGBS"
+                  Target="[INSTALLFOLDER]ogbs_app.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="CleanUpDesktopShortcut" Directory="DesktopFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\OBPLTech\OGBS" Name="DesktopShortcutInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Product>
+</Wix>

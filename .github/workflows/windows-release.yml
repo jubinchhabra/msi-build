@@ -1,0 +1,96 @@
+name: Windows MSI Release
+
+# Builds a Windows MSI installer for the OGBS Flutter app from its Bitbucket
+# source, on a GitHub-hosted Windows runner. Trigger manually (via the GitHub
+# UI, or `gh workflow run windows-release.yml -R <this-repo> -f ref=<branch>`)
+# with the Bitbucket branch/tag/commit you want built. See docs/windows_build.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag, or commit in the Bitbucket source repo to build"
+        required: true
+        default: "master"
+
+jobs:
+  build-msi:
+    runs-on: windows-latest
+    steps:
+      # Checks out THIS repo (the workflow + WiX packaging files) — not the
+      # Flutter source, which lives on Bitbucket and is cloned next.
+      - name: Check out release tooling
+        uses: actions/checkout@v4
+
+      - name: Clone Bitbucket source
+        shell: bash
+        run: |
+          set -e
+          git clone --branch "${{ inputs.ref }}" --depth 1 \
+            "https://${{ secrets.BITBUCKET_USERNAME }}:${{ secrets.BITBUCKET_APP_PASSWORD }}@bitbucket.org/msgitwing-admin/briefing-flutter-app.git" \
+            source
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Enable Windows desktop support
+        working-directory: source
+        run: flutter config --enable-windows-desktop
+
+      - name: Get packages
+        working-directory: source
+        run: flutter pub get
+
+      - name: Build Windows release
+        working-directory: source
+        run: flutter build windows --release
+
+      # The MSI's ProductVersion comes from pubspec.yaml, NOT hand-entered here
+      # — per the "bump pubspec.yaml first" rule, so installs actually upgrade.
+      - name: Read app version from pubspec.yaml
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(grep -m1 '^version:' source/pubspec.yaml | sed 's/version:[[:space:]]*//' | cut -d'+' -f1)
+          echo "App version: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install WiX Toolset
+        run: choco install wixtoolset -y --no-progress
+
+      - name: Locate WiX tools
+        id: wix
+        shell: pwsh
+        run: |
+          $bin = (Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset v3*\bin" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          if (-not $bin) { throw "WiX Toolset bin directory not found" }
+          echo "bin=$bin" >> $env:GITHUB_OUTPUT
+
+      # Harvests every file flutter build produced (exe, data\, DLLs) into a
+      # WiX fragment, so the installer never needs manually maintained file list.
+      - name: Harvest build output
+        shell: pwsh
+        run: |
+          & "${{ steps.wix.outputs.bin }}\heat.exe" dir "source\build\windows\x64\runner\Release" `
+            -out "wix\AppFiles.wxs" -cg AppFilesGroup -dr INSTALLFOLDER `
+            -ag -srd -scom -sreg -sfrag -var var.SourceDir -nologo
+
+      - name: Compile and link MSI
+        shell: pwsh
+        run: |
+          $bin = "${{ steps.wix.outputs.bin }}"
+          & "$bin\candle.exe" -nologo `
+            -dSourceDir="source\build\windows\x64\runner\Release" `
+            -dProductVersion="${{ steps.version.outputs.version }}" `
+            -out "wix\" "wix\Product.wxs" "wix\AppFiles.wxs"
+          & "$bin\light.exe" -nologo -ext WixUIExtension -sice:ICE61 `
+            -out "OGBS-Setup-${{ steps.version.outputs.version }}.msi" `
+            "wix\Product.wixobj" "wix\AppFiles.wixobj"
+
+      - name: Upload MSI
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-msi
+          path: OGBS-Setup-*.msi
