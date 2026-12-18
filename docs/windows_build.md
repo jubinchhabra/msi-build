@@ -13,6 +13,10 @@ started from Mac or Windows, from any pushed branch of the
 2. Log in: `gh auth login` → GitHub.com → HTTPS → Yes → Login with a web browser.
 3. Ask a repo admin to add you as a collaborator on this repo
    (`jubinchhabra/msi-build`) if you haven't been added yet.
+4. (Repo admin, once) Create a Bitbucket API token and add it as the
+   `BITBUCKET_API_TOKEN` secret on this repo — see the auth-failure entry
+   under **Troubleshooting** below for the exact steps. Not needed again
+   unless the token expires or is revoked.
 
 ## To make a build
 
@@ -63,10 +67,13 @@ this repo so it can read them.
   `source\build\windows\x64\runner\Release` (the step's log lists what it
   found); a missing DLL (e.g. a plugin's native library) means the harvest
   directory changed shape and the harvest flags may need adjusting.
-- **Bitbucket clone step fails (auth)** — the `BITBUCKET_USERNAME` /
-  `BITBUCKET_APP_PASSWORD` repo secrets are missing or the App Password
-  expired/was revoked. Generate a new one at Bitbucket → Personal settings →
-  App passwords, scope **Repositories: Read**, and update the secrets at
+- **Bitbucket clone step fails (auth)** — the `BITBUCKET_API_TOKEN` repo
+  secret is missing or the token expired/was revoked. Generate a new one:
+  profile icon (top right of Bitbucket) → **Account settings** → **Security**
+  → **Create and manage API tokens** → **Create API token with scopes** → app:
+  **Bitbucket** → scope **`read:repository:bitbucket`**. Copy it immediately
+  (shown once) and update the secret at
   https://github.com/jubinchhabra/msi-build/settings/secrets/actions.
+  (Bitbucket App Passwords no longer exist — fully retired July 2026.)
 - **Need the full build log** — `gh run view -R jubinchhabra/msi-build --log`
   (add `--log-failed` to only see failed steps).

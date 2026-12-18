@@ -16,8 +16,7 @@ Settings → Secrets and variables → Actions → New repository secret:
 
 | Secret | Value |
 |---|---|
-| `BITBUCKET_USERNAME` | A Bitbucket account username with read access to `msgitwing-admin/briefing-flutter-app` |
-| `BITBUCKET_APP_PASSWORD` | An [App Password](https://bitbucket.org/account/settings/app-passwords/) for that account, scoped to **Repositories: Read** |
+| `BITBUCKET_API_TOKEN` | An Atlassian API token with the `read:repository:bitbucket` scope, from an account with read access to `msgitwing-admin/briefing-flutter-app`. Create via Bitbucket profile icon → Account settings → Security → Create and manage API tokens → Create API token with scopes → app: Bitbucket. (Bitbucket App Passwords were fully retired July 2026 — this replaced them.) |
 
 ## Layout
 

@@ -22,12 +22,15 @@ jobs:
       - name: Check out release tooling
         uses: actions/checkout@v4
 
+      # Bitbucket App Passwords were fully retired (July 2026) — auth is now an
+      # Atlassian API token with scopes, used over git with the FIXED username
+      # "x-bitbucket-api-token-auth" (the token itself is the password).
       - name: Clone Bitbucket source
         shell: bash
         run: |
           set -e
           git clone --branch "${{ inputs.ref }}" --depth 1 \
-            "https://${{ secrets.BITBUCKET_USERNAME }}:${{ secrets.BITBUCKET_APP_PASSWORD }}@bitbucket.org/msgitwing-admin/briefing-flutter-app.git" \
+            "https://x-bitbucket-api-token-auth:${{ secrets.BITBUCKET_API_TOKEN }}@bitbucket.org/msgitwing-admin/briefing-flutter-app.git" \
             source
 
       - name: Set up Flutter
