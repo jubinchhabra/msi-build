@@ -73,18 +73,22 @@ jobs:
 
       # Harvests every file flutter build produced (exe, data\, DLLs) into a
       # WiX fragment, so the installer never needs manually maintained file list.
+      # -platform x64 marks every harvested <Component> Win64="yes" — without
+      # it heat.exe defaults to 32-bit components, which fails WiX's ICE80
+      # validation (a 32-bit component can't live under a 64-bit directory,
+      # and INSTALLFOLDER is under ProgramFiles64Folder).
       - name: Harvest build output
         shell: pwsh
         run: |
           & "${{ steps.wix.outputs.bin }}\heat.exe" dir "source\build\windows\x64\runner\Release" `
-            -out "wix\AppFiles.wxs" -cg AppFilesGroup -dr INSTALLFOLDER `
+            -out "wix\AppFiles.wxs" -cg AppFilesGroup -dr INSTALLFOLDER -platform x64 `
             -ag -srd -scom -sreg -sfrag -var var.SourceDir -nologo
 
       - name: Compile and link MSI
         shell: pwsh
         run: |
           $bin = "${{ steps.wix.outputs.bin }}"
-          & "$bin\candle.exe" -nologo `
+          & "$bin\candle.exe" -nologo -arch x64 `
             -dSourceDir="source\build\windows\x64\runner\Release" `
             -dProductVersion="${{ steps.version.outputs.version }}" `
             -out "wix\" "wix\Product.wxs" "wix\AppFiles.wxs"
